@@ -139,7 +139,8 @@ class GameballInAppMessaging internal constructor(private val appContext: Contex
                 api = api,
                 localeProvider = { LanguageUtils.handleLanguage() },
                 appVersion = options.appVersion,
-                sdkVersion = sdkVersion
+                sdkVersion = sdkVersion,
+                widgetContextProvider = { this.options?.widgetContext }
             ),
             cache = CampaignCache(store),
             history = DisplayHistory(store),

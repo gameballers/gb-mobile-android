@@ -9,6 +9,7 @@ import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.Body
+import retrofit2.http.Header
 import retrofit2.http.POST
 
 /**
@@ -25,7 +26,10 @@ internal interface IamApi {
 
     /** Returns the raw body: [MessageParser] hand-walks it rather than binding reflectively. */
     @POST(Config.InAppMessagesSync)
-    suspend fun sync(@Body body: SyncRequest): Response<ResponseBody>
+    suspend fun sync(
+        @Header("x-gb-context") widgetContext: String?,
+        @Body body: SyncRequest
+    ): Response<ResponseBody>
 
     /**
      * Returns the raw body deliberately. Letting the converter bind it would make an

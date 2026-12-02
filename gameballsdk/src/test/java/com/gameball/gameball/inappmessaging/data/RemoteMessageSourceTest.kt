@@ -1,5 +1,7 @@
 package com.gameball.gameball.inappmessaging.data
 
+import android.net.Uri
+import com.gameball.gameball.model.request.WidgetContext
 import com.google.gson.Gson
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
@@ -8,16 +10,22 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
+// Robolectric for the real Uri.encode behind the widget context header; plain JVM stubs it to null
+@RunWith(RobolectricTestRunner::class)
 class RemoteMessageSourceTest {
 
     private lateinit var server: MockWebServer
     private lateinit var source: RemoteMessageSource
+    private var widgetContext: WidgetContext? = null
 
     @Before
     fun setUp() {
@@ -31,7 +39,8 @@ class RemoteMessageSourceTest {
             api = api,
             localeProvider = { "en" },
             appVersion = "1.0.0",
-            sdkVersion = "3.3.0"
+            sdkVersion = "3.3.0",
+            widgetContextProvider = { widgetContext }
         )
     }
 
@@ -139,5 +148,37 @@ class RemoteMessageSourceTest {
         val outcome = fetch()
         assertTrue(outcome is SyncOutcome.Failure)
         assertFalse((outcome as SyncOutcome.Failure).permanent)
+    }
+
+    // --- widget context ---
+
+    @Test
+    fun `the widget context goes in the x-gb-context header, percent-encoded once`() {
+        widgetContext = WidgetContext.builder().add("branch", "Café Zamalek").build()
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"messages":[]}"""))
+        fetch()
+        assertEquals(
+            "%7B%22branch%22%3A%22Caf%C3%A9%20Zamalek%22%7D",
+            server.takeRequest().getHeader("x-gb-context")
+        )
+    }
+
+    @Test
+    fun `no widget context sends no header`() {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"messages":[]}"""))
+        fetch()
+        assertNull(server.takeRequest().getHeader("x-gb-context"))
+    }
+
+    @Test
+    fun `the widget context is read at every sync`() {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"messages":[]}"""))
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"messages":[]}"""))
+        widgetContext = WidgetContext.builder().add("branch", "B1").build()
+        fetch()
+        widgetContext = WidgetContext.builder().add("branch", "B2").build()
+        fetch()
+        assertEquals(Uri.encode("""{"branch":"B1"}"""), server.takeRequest().getHeader("x-gb-context"))
+        assertEquals(Uri.encode("""{"branch":"B2"}"""), server.takeRequest().getHeader("x-gb-context"))
     }
 }

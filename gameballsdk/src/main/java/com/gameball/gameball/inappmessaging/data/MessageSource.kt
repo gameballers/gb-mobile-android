@@ -1,7 +1,9 @@
 package com.gameball.gameball.inappmessaging.data
 
+import android.net.Uri
 import com.gameball.gameball.inappmessaging.domain.SyncResult
 import com.gameball.gameball.inappmessaging.runtime.IamLog
+import com.gameball.gameball.model.request.WidgetContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -25,7 +27,9 @@ internal class RemoteMessageSource(
     private val api: IamApi,
     private val localeProvider: () -> String,
     private val appVersion: String?,
-    private val sdkVersion: String
+    private val sdkVersion: String,
+    /** Read at every sync, so a context changed after start reaches the next one. */
+    private val widgetContextProvider: () -> WidgetContext? = { null }
 ) : MessageSource {
 
     init {
@@ -40,6 +44,8 @@ internal class RemoteMessageSource(
     override suspend fun fetch(customerId: String): SyncOutcome = withContext(Dispatchers.IO) {
         try {
             val response = api.sync(
+                // Percent-encoded like the widget's encodeURIComponent: OkHttp rejects é or Arabic in a header
+                widgetContextProvider()?.toJson()?.let { Uri.encode(it) },
                 SyncRequest(
                     customerId = customerId,
                     platform = PLATFORM_ANDROID,
