@@ -655,6 +655,15 @@ class GameballApp private constructor(context: Context) {
         }
     }
 
+    /** Changes the widget context and syncs messages again for it, e.g. when the customer picks another branch; ignored until [startInAppMessaging]. */
+    fun setInAppMessagingWidgetContext(widgetContext: WidgetContext?) {
+        try {
+            inAppMessaging.setWidgetContext(widgetContext)
+        } catch (t: Throwable) {
+            Log.e(TAG, "in-app messaging failed to change the widget context", t)
+        }
+    }
+
     /**
      * Stops in-app messaging: dismisses anything showing, flushes pending telemetry, clears
      * per-customer state and unregisters the module's lifecycle callbacks. Safe to call when it

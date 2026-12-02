@@ -186,6 +186,20 @@ class GameballInAppMessaging internal constructor(private val appContext: Contex
         start(customerId, existing, apiPrefix, sdkVersion)
     }
 
+    /** Swaps the widget context in the stored options, so later games, syncs and customer changes use it, then syncs again. */
+    fun setWidgetContext(widgetContext: WidgetContext?) {
+        val existing = options
+        val running = service
+        if (existing == null || running?.isStarted != true) {
+            IamLog.w("setInAppMessagingWidgetContext was called before startInAppMessaging; ignoring it")
+            return
+        }
+        // Apps may set it on every screen; the same context needs no new sync
+        if (existing.widgetContext?.toJson() == widgetContext?.toJson()) return
+        options = existing.withWidgetContext(widgetContext)
+        running.resync()
+    }
+
     fun onEvent(name: String, metadata: Map<String, Any?>) {
         service?.onEvent(name, metadata)
     }

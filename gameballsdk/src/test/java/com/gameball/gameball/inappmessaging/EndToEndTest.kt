@@ -365,6 +365,50 @@ class EndToEndTest {
     }
 
     @Test
+    fun `a new widget context syncs again, reaches the next game and survives a customer change`() {
+        val gameOnSpin = """
+            { "cooldownSeconds": 0, "messages": [ {
+                "campaignType": 2, "campaignId": 0, "messageType": 2, "priority": 0,
+                "trigger": { "type": "event", "name": "spin", "repeatable": true },
+                "content": null, "locale": null,
+                "gameCampaignId": 9645, "gameCampaignType": "wheel" } ] }
+        """.trimIndent()
+        val contexts = mutableListOf<String?>()
+        val source = start(
+            gameOnSpin,
+            options = InAppMessagingOptions.builder()
+                .widgetContext(WidgetContext.builder().add("branch", "B1").build())
+                .build(),
+            widgetUrlBuilder = { openDetail, _, widgetContext ->
+                contexts.add(widgetContext?.toJson())
+                "https://m.gameball.app/?openDetail=$openDetail"
+            }
+        )
+        activityResumed()
+
+        messaging.setWidgetContext(WidgetContext.builder().add("branch", "B2").build())
+        assertEquals(2, source.fetches)
+        messaging.onEvent("spin", emptyMap())
+        assertEquals(listOf("""{"branch":"B2"}"""), contexts)
+
+        messaging.onCustomerChanged("carol", apiPrefix = null, sdkVersion = "3.3.0")
+        messaging.onEvent("spin", emptyMap())
+        assertEquals("""{"branch":"B2"}""", contexts.last())
+    }
+
+    @Test
+    fun `the same widget context again does not sync`() {
+        val source = start(
+            sessionStartPayload(),
+            options = InAppMessagingOptions.builder()
+                .widgetContext(WidgetContext.builder().add("branch", "B1").build())
+                .build()
+        )
+        messaging.setWidgetContext(WidgetContext.builder().add("branch", "B1").build())
+        assertEquals(1, source.fetches)
+    }
+
+    @Test
     fun `the game url carries the widget context it is given`() {
         fun context(widgetContext: WidgetContext?) =
             Uri.parse(app.buildInAppWidgetUrl("details_wheel_9645", "alice", widgetContext)).getQueryParameter("context")

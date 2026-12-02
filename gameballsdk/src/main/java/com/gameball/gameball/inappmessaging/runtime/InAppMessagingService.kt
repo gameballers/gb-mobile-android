@@ -82,6 +82,9 @@ internal class InAppMessagingService(
 
     private var currentCustomerId: String? = null
 
+    /** Counts syncs, so one that lands after a newer one started is dropped. */
+    private var syncGeneration = 0
+
     /**
      * Games played to their end since the last successful sync, which are not offered again
      * until the next one: the backend decides whether a customer may play again, and it says so
@@ -151,10 +154,26 @@ internal class InAppMessagingService(
 
     private suspend fun startSession(customerId: String) {
         // Concurrently: the stored history gates the decision, not the request.
-        val syncDeferred = scope.async { source.fetch(customerId) }
         val historyDeferred = scope.async { history.load(customerId) }
-        val outcome = syncDeferred.await()
-        val snapshot = historyDeferred.await()
+        sync(customerId)
+        evaluate(TriggerOccurrence.SessionStart, historyDeferred.await())
+    }
+
+    /** Syncs again for a new widget context: drops what the old one held and cached, keeps history and the waiting message, starts no session. */
+    fun resync() {
+        val customerId = currentCustomerId ?: return
+        IamLog.d("widget context changed; syncing again")
+        held = SyncResult.EMPTY
+        neededTokens = emptySet()
+        cache.clear()
+        scope.launch { sync(customerId) }
+    }
+
+    private suspend fun sync(customerId: String) {
+        val generation = ++syncGeneration
+        val outcome = source.fetch(customerId)
+        // A newer sync started meanwhile, for a newer context or session; its answer wins.
+        if (generation != syncGeneration) return
 
         held = when (outcome) {
             is SyncOutcome.Success -> {
@@ -186,8 +205,6 @@ internal class InAppMessagingService(
                 *campaign.content.buttons.map { it.text }.toTypedArray()
             )
         }
-
-        evaluate(TriggerOccurrence.SessionStart, snapshot)
     }
 
     fun onAppForegrounded() {

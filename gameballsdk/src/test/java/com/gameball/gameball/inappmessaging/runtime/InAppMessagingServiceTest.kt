@@ -17,6 +17,7 @@ import com.gameball.gameball.inappmessaging.domain.MessageButton
 import com.gameball.gameball.inappmessaging.model.DisplayDecision
 import com.gameball.gameball.local.SharedPreferencesUtils
 import com.google.gson.Gson
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -36,8 +37,11 @@ class InAppMessagingServiceTest {
     private class FakeSource : MessageSource {
         var outcome: SyncOutcome = SyncOutcome.Success("{}", com.gameball.gameball.inappmessaging.domain.SyncResult.EMPTY)
         var fetchCount = 0
+        /** When set, the next fetch waits on it, so a test can land that sync late. */
+        var gate: CompletableDeferred<SyncOutcome>? = null
         override suspend fun fetch(customerId: String): SyncOutcome {
             fetchCount++
+            gate?.let { gate = null; return it.await() }
             return outcome
         }
     }
@@ -539,6 +543,99 @@ class InAppMessagingServiceTest {
             "a session where everything failed is the one that has to recover",
             1, artwork.retryCalls
         )
+    }
+
+    // --- re-sync after a widget context change ---
+
+    private val onX = """{ "type": "event", "name": "x" }"""
+
+    @Test
+    fun `a re-sync replaces the held messages without starting a session`() {
+        source.outcome = success(payload(campaignId = 1))
+        val svc = service()
+        svc.start("alice")
+        showAndClose()
+
+        source.outcome = success(payload(campaignId = 2, trigger = onX))
+        svc.resync()
+        assertEquals(2, source.fetchCount)
+        assertNull("no session starts, so app-open messages don't fire again", presenter.presented)
+
+        svc.onEvent("x", emptyMap())
+        assertEquals(2, presenter.presented?.campaignId)
+    }
+
+    @Test
+    fun `a message waiting for the screen still shows if the re-sync offers it`() {
+        presenter.canPresent = false
+        source.outcome = success(payload(campaignId = 1))
+        val svc = service()
+        svc.start("alice")
+
+        svc.resync()
+        presenter.canPresent = true
+        svc.onSurfaceAvailable()
+        assertEquals(1, presenter.presented?.campaignId)
+    }
+
+    @Test
+    fun `a message waiting for the screen is dropped if the re-sync no longer offers it`() {
+        presenter.canPresent = false
+        source.outcome = success(payload(campaignId = 1))
+        val svc = service()
+        svc.start("alice")
+
+        source.outcome = success("""{ "messages": [] }""")
+        svc.resync()
+        presenter.canPresent = true
+        svc.onSurfaceAvailable()
+        assertNull("the new context doesn't offer it", presenter.presented)
+    }
+
+    @Test
+    fun `a failed re-sync does not fall back to the old context's cache`() {
+        source.outcome = success(payload(campaignId = 1, trigger = onX))
+        val svc = service()
+        svc.start("alice")
+
+        source.outcome = SyncOutcome.Failure("503", permanent = false)
+        svc.resync()
+        assertNull(cache.get("alice"))
+        svc.onEvent("x", emptyMap())
+        assertNull(presenter.presented)
+    }
+
+    @Test
+    fun `a re-sync keeps the display history`() {
+        source.outcome = success(payload(trigger = """{ "type": "session_start", "repeatable": false }"""))
+        val svc = service()
+        svc.start("alice")
+        showAndClose()
+
+        svc.resync()
+        nextSession(svc)
+        assertNull("a once-ever message stays shown once", presenter.presented)
+    }
+
+    @Test
+    fun `a sync that lands after a newer one is dropped`() {
+        val late = CompletableDeferred<SyncOutcome>()
+        source.gate = late
+        val svc = service()
+        svc.start("alice")
+
+        source.outcome = success(payload(campaignId = 2, trigger = onX))
+        svc.resync()
+        late.complete(success(payload(campaignId = 1, trigger = onX)))
+
+        svc.onEvent("x", emptyMap())
+        assertEquals(2, presenter.presented?.campaignId)
+    }
+
+    @Test
+    fun `a re-sync before start does nothing`() {
+        service().resync()
+        assertEquals(0, source.fetchCount)
     }
 
     // --- stop ---

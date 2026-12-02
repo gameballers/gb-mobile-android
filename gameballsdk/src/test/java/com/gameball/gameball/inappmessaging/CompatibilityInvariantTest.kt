@@ -10,6 +10,7 @@ import com.gameball.gameball.model.request.Event
 import com.gameball.gameball.model.request.GameballConfig
 import com.gameball.gameball.model.request.InitializeCustomerRequest
 import com.gameball.gameball.model.request.ShowProfileRequest
+import com.gameball.gameball.model.request.WidgetContext
 import com.gameball.gameball.model.response.InitializeCustomerResponse
 import com.gameball.gameball.network.Callback
 import com.google.gson.Gson
@@ -88,6 +89,7 @@ class CompatibilityInvariantTest {
             Event.builder().customerId("alice").eventName("place_order").build(),
             noopBooleanCallback
         )
+        app.setInAppMessagingWidgetContext(WidgetContext.builder().add("branch", "B1").build())
 
         // No in-app messaging requests.
         val paths = (0 until server.requestCount).mapNotNull {

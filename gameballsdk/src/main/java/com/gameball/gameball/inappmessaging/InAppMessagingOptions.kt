@@ -84,13 +84,20 @@ class InAppMessagingOptions private constructor(
         /** Reported with each sync so campaigns can target app versions. */
         fun appVersion(version: String?) = apply { this.appVersion = version }
 
-        /** The widget context messages are synced for and the games they open get; without one, items targeted at a context are hidden. */
+        /**
+         * The widget context messages are synced for and the games they open get; without one, items targeted at a context are hidden.
+         * Change it later with [com.gameball.gameball.GameballApp.setInAppMessagingWidgetContext].
+         */
         fun widgetContext(widgetContext: WidgetContext?) = apply { this.widgetContext = widgetContext }
 
         fun build() = InAppMessagingOptions(
             sessionTimeoutSeconds, beforeDisplay, onAction, onNavigate, observer, appVersion, widgetContext
         )
     }
+
+    internal fun withWidgetContext(widgetContext: WidgetContext?) = InAppMessagingOptions(
+        sessionTimeoutSeconds, beforeDisplay, onAction, onNavigate, observer, appVersion, widgetContext
+    )
 
     companion object {
         @JvmStatic
