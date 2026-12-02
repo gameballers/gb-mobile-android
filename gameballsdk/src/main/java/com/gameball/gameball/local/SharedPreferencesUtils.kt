@@ -259,6 +259,16 @@ class SharedPreferencesUtils private constructor(
         remove(PreferencesContract.EMAIL_PREFERENCE)
     }
 
+    fun putWidgetContextPreference(widgetContext: String?) {
+        putString(PreferencesContract.WIDGET_CONTEXT_PREFERENCE, widgetContext)
+    }
+
+    fun getWidgetContextPreference(): String? = getString(PreferencesContract.WIDGET_CONTEXT_PREFERENCE)
+
+    fun removeWidgetContextPreference() {
+        remove(PreferencesContract.WIDGET_CONTEXT_PREFERENCE)
+    }
+
     fun getCustomerPreferredLanguage(): String? = getString(PreferencesContract.CUSTOMER_PREFERRED_LANGUAGE)
 
     fun putCustomerPreferredLanguage(preferredLanguage: String?) {
@@ -318,6 +328,7 @@ class SharedPreferencesUtils private constructor(
         const val HIDE_NAVIGATION_PREFERENCE = "HIDE_NAVIGATION_PREFERENCE"
         const val MOBILE_PREFERENCE = "MOBILE_PREFERENCE"
         const val EMAIL_PREFERENCE = "EMAIL_PREFERENCE"
+        const val WIDGET_CONTEXT_PREFERENCE = "WIDGET_CONTEXT_PREFERENCE"
         const val CUSTOMER_PREFERRED_LANGUAGE = "CUSTOMER_PREFERRED_LANGUAGE"
         const val GB_TOKEN_PREFERENCE = "GB_TOKEN_PREFERENCE"
         const val INSTALL_ID = "INSTALL_ID"

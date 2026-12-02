@@ -363,6 +363,7 @@ class GameballApp private constructor(context: Context) {
         SharedPreferencesUtils.getInstance().putHideNavigationPreference(profileRequest.hideNavigation)
         SharedPreferencesUtils.getInstance().putMobilePreference(profileRequest.mobile)
         SharedPreferencesUtils.getInstance().putEmailPreference(profileRequest.email)
+        SharedPreferencesUtils.getInstance().putWidgetContextPreference(profileRequest.widgetContext?.toJson())
 
         // showProfile opens a webview (never hits the backend), so it is invisible server-side — log it here.
         logger.log("sdk.showProfile", profileRequest)

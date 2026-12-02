@@ -16,6 +16,7 @@ data class ShowProfileRequest private constructor(
      *  When not provided, falls back to the SDK's existing language resolution
      *  (customer preferred language, then global preferred language, then device locale). */
     val lang: String? = null,
+    val widgetContext: WidgetContext? = null,
     @Transient val externalLinkCallback: Callback<String>? = null,
     @Transient val widgetEventCallback: Callback<Map<String, Any?>>? = null
 ) {
@@ -29,6 +30,7 @@ data class ShowProfileRequest private constructor(
         private var mobile: String? = null
         private var email: String? = null
         private var lang: String? = null
+        private var widgetContext: WidgetContext? = null
         private var externalLinkCallback: Callback<String>? = null
         private var widgetEventCallback: Callback<Map<String, Any?>>? = null
 
@@ -42,6 +44,8 @@ data class ShowProfileRequest private constructor(
         fun email(email: String?) = apply { this.email = email }
         /** Optional 2-letter language code (e.g. "en", "ar") to use for this widget presentation only. */
         fun lang(lang: String?) = apply { this.lang = lang }
+        /** The widget context for this presentation only; without one, items targeted at a context are hidden. */
+        fun widgetContext(widgetContext: WidgetContext?) = apply { this.widgetContext = widgetContext }
         fun externalLinkCallback(callback: Callback<String>?) = apply { this.externalLinkCallback = callback }
         /** Register a listener that receives widget events as a map of key-value pairs ({type, metadata}). */
         fun widgetEventCallback(callback: Callback<Map<String, Any?>>?) = apply { this.widgetEventCallback = callback }
@@ -57,6 +61,7 @@ data class ShowProfileRequest private constructor(
                 mobile = mobile,
                 email = email,
                 lang = lang,
+                widgetContext = widgetContext,
                 externalLinkCallback = externalLinkCallback,
                 widgetEventCallback = widgetEventCallback
             )

@@ -69,6 +69,7 @@ public class GameballWidgetActivity extends AppCompatActivity {
     final private static String MOBILE_QUERY_KEY = "mobile";
     final private static String EMAIL_QUERY_KEY = "email";
     final private static String SESSION_TOKEN_QUERY_KEY = "sessionToken";
+    final private static String CONTEXT_QUERY_KEY = "context";
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -317,11 +318,13 @@ public class GameballWidgetActivity extends AppCompatActivity {
         String mobile = sharedPreferences.getMobilePreference();
         String email = sharedPreferences.getEmailPreference();
         String sessionToken = sharedPreferences.getSessionTokenPreference();
+        String widgetContext = sharedPreferences.getWidgetContextPreference();
 
         sharedPreferences.removeOpenDetailPreference();
         sharedPreferences.removeHideNavigationPreference();
         sharedPreferences.removeMobilePreference();
         sharedPreferences.removeEmailPreference();
+        sharedPreferences.removeWidgetContextPreference();
 
         if(platform != null)
             uri.appendQueryParameter(PLATFORM_QUERY_KEY, platform);
@@ -341,6 +344,8 @@ public class GameballWidgetActivity extends AppCompatActivity {
             uri.appendQueryParameter(EMAIL_QUERY_KEY, email);
         if(sessionToken != null)
             uri.appendQueryParameter(SESSION_TOKEN_QUERY_KEY, sessionToken);
+        if(widgetContext != null)
+            uri.appendQueryParameter(CONTEXT_QUERY_KEY, widgetContext);
 
         Log.d("GameballApp", uri.toString());
 
