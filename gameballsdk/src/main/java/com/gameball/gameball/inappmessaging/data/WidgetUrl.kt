@@ -20,6 +20,7 @@ internal object WidgetUrl {
      *   integrator configured one. Resolved by the caller from SDK configuration so that a host
      *   aimed at a non-production environment is not aimed there for its profile widget and at
      *   production for a campaign a message opens.
+     * @param widgetContext the widget context as JSON, sent as `context` for the widget to pass to `GbSdk.init`.
      */
     fun build(
         host: String,
@@ -32,7 +33,8 @@ internal object WidgetUrl {
         shop: String? = null,
         sdkVersion: String? = null,
         osVersion: String? = null,
-        sessionToken: String? = null
+        sessionToken: String? = null,
+        widgetContext: String? = null
     ): String {
         val uri = Uri.Builder()
             .scheme("https")
@@ -50,6 +52,7 @@ internal object WidgetUrl {
         uri.appendQueryParameter("openDetail", openDetail)
         uri.appendQueryParameter("hideNavigation", HIDE_NAVIGATION)
         sessionToken?.let { uri.appendQueryParameter("sessionToken", it) }
+        widgetContext?.let { uri.appendQueryParameter("context", it) }
 
         return uri.build().toString()
     }

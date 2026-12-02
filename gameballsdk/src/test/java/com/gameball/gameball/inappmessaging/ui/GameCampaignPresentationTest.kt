@@ -2,6 +2,7 @@ package com.gameball.gameball.inappmessaging.ui
 
 import android.app.Activity
 import android.app.Application
+import android.net.Uri
 import android.os.Build
 import android.os.Looper
 import android.view.Gravity
@@ -681,5 +682,19 @@ class WidgetUrlTest {
         assertTrue(logged, logged.startsWith("https://m.gameball.app/alpha/"))
         assertTrue(logged, logged.contains("customerId=alice"))
         assertTrue(logged, logged.contains("openDetail=details_wheel_9645"))
+    }
+
+    @Test
+    fun `the widget context is encoded once, so the widget reads back the same JSON`() {
+        val json = """{"brand":"Café & Co","branch":"B1"}"""
+        val withContext = WidgetUrl.build(
+            host = "m.gameball.app", apiKey = "k", customerId = "alice",
+            openDetail = "details_wheel_9645", language = "en", widgetContext = json
+        )
+
+        assertEquals(withContext, json, Uri.parse(withContext).getQueryParameter("context"))
+        // Pinned to Uri.encode, so a space is %20 and never +
+        assertTrue(withContext, withContext.contains("context=" + Uri.encode(json)))
+        assertNull(Uri.parse(url()).getQueryParameter("context"))
     }
 }

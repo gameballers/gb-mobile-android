@@ -29,6 +29,7 @@ import com.gameball.gameball.model.request.Event
 import com.gameball.gameball.model.request.GameballConfig
 import com.gameball.gameball.model.request.InitializeCustomerRequest
 import com.gameball.gameball.model.request.ShowProfileRequest
+import com.gameball.gameball.model.request.WidgetContext
 import com.gameball.gameball.model.response.BaseResponse
 import com.gameball.gameball.model.response.ClientBotSettings
 import com.gameball.gameball.model.response.InitializeCustomerResponse
@@ -398,7 +399,7 @@ class GameballApp private constructor(context: Context) {
      * environment than its api key belongs to. Logged without the api key and session token.
      */
     @VisibleForTesting
-    internal fun buildInAppWidgetUrl(openDetail: String, customerId: String): String {
+    internal fun buildInAppWidgetUrl(openDetail: String, customerId: String, widgetContext: WidgetContext? = null): String {
         val prefs = SharedPreferencesUtils.getInstance()
         val url = WidgetUrl.build(
             host = widgetUrlPrefix ?: BuildConfig.Widget_Url,
@@ -411,7 +412,8 @@ class GameballApp private constructor(context: Context) {
             shop = prefs.getShopPreference(),
             sdkVersion = SDKVersion,
             osVersion = OS,
-            sessionToken = prefs.getSessionTokenPreference()
+            sessionToken = prefs.getSessionTokenPreference(),
+            widgetContext = widgetContext?.toJson()
         )
         IamLog.d("opening widget ${WidgetUrl.redacted(url)}")
         return url

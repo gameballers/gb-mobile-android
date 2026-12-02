@@ -4,6 +4,7 @@ import com.gameball.gameball.inappmessaging.model.DisplayDecision
 import com.gameball.gameball.inappmessaging.model.GameballMessageAction
 import com.gameball.gameball.inappmessaging.model.InAppMessage
 import com.gameball.gameball.inappmessaging.model.InAppMessageButton
+import com.gameball.gameball.model.request.WidgetContext
 
 /**
  * Called before a message is drawn.
@@ -52,7 +53,8 @@ class InAppMessagingOptions private constructor(
     @JvmField val onAction: MessageActionHook?,
     @JvmField val onNavigate: MessageNavigationHook?,
     @JvmField val observer: MessageObserver?,
-    @JvmField val appVersion: String?
+    @JvmField val appVersion: String?,
+    @JvmField val widgetContext: WidgetContext?
 ) {
 
     class Builder {
@@ -62,6 +64,7 @@ class InAppMessagingOptions private constructor(
         private var onNavigate: MessageNavigationHook? = null
         private var observer: MessageObserver? = null
         private var appVersion: String? = null
+        private var widgetContext: WidgetContext? = null
 
         /**
          * How long in the background counts as a new session. Defaults to 30 seconds, which
@@ -81,8 +84,11 @@ class InAppMessagingOptions private constructor(
         /** Reported with each sync so campaigns can target app versions. */
         fun appVersion(version: String?) = apply { this.appVersion = version }
 
+        /** The widget context for games a message opens; without one, items targeted at a context are hidden. */
+        fun widgetContext(widgetContext: WidgetContext?) = apply { this.widgetContext = widgetContext }
+
         fun build() = InAppMessagingOptions(
-            sessionTimeoutSeconds, beforeDisplay, onAction, onNavigate, observer, appVersion
+            sessionTimeoutSeconds, beforeDisplay, onAction, onNavigate, observer, appVersion, widgetContext
         )
     }
 

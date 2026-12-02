@@ -2,6 +2,7 @@ package com.gameball.gameball.inappmessaging
 
 import android.app.Activity
 import android.app.Application
+import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
 import androidx.test.core.app.ApplicationProvider
@@ -20,11 +21,13 @@ import com.gameball.gameball.inappmessaging.runtime.IamLog
 import com.gameball.gameball.local.SharedPreferencesUtils
 import com.gameball.gameball.model.request.Event
 import com.gameball.gameball.model.request.GameballConfig
+import com.gameball.gameball.model.request.WidgetContext
 import com.gameball.gameball.network.Callback
 import com.google.gson.Gson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -110,7 +113,7 @@ class EndToEndTest {
         raw: String,
         values: Map<String, String> = emptyMap(),
         options: InAppMessagingOptions = InAppMessagingOptions.builder().build(),
-        widgetUrlBuilder: ((openDetail: String, customerId: String) -> String)? = null
+        widgetUrlBuilder: ((openDetail: String, customerId: String, widgetContext: WidgetContext?) -> String)? = null
     ): StubSource {
         val source = StubSource(raw)
         messaging.sourceOverride = source
@@ -310,7 +313,7 @@ class EndToEndTest {
     fun `a game opens for the customer messaging runs for`() {
         val opened = mutableListOf<Pair<String, String>>()
         SharedPreferencesUtils.getInstance().putCustomerId("someone-stored-earlier")
-        start(gamePayload, widgetUrlBuilder = { openDetail, customerId ->
+        start(gamePayload, widgetUrlBuilder = { openDetail, customerId, _ ->
             opened.add(openDetail to customerId)
             "https://m.gameball.app/?openDetail=$openDetail"
         })
@@ -341,6 +344,33 @@ class EndToEndTest {
         } finally {
             IamLog.enabled = false
         }
+    }
+
+    @Test
+    fun `a game opens with the widget context from the messaging options`() {
+        val contexts = mutableListOf<String?>()
+        start(
+            gamePayload,
+            options = InAppMessagingOptions.builder()
+                .widgetContext(WidgetContext.builder().add("branch", "B2").build())
+                .build(),
+            widgetUrlBuilder = { openDetail, _, widgetContext ->
+                contexts.add(widgetContext?.toJson())
+                "https://m.gameball.app/?openDetail=$openDetail"
+            }
+        )
+        activityResumed()
+
+        assertEquals(listOf("""{"branch":"B2"}"""), contexts)
+    }
+
+    @Test
+    fun `the game url carries the widget context it is given`() {
+        fun context(widgetContext: WidgetContext?) =
+            Uri.parse(app.buildInAppWidgetUrl("details_wheel_9645", "alice", widgetContext)).getQueryParameter("context")
+
+        assertEquals("""{"branch":"B2"}""", context(WidgetContext.builder().add("branch", "B2").build()))
+        assertNull(context(null))
     }
 
     // --- helpers ---

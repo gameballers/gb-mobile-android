@@ -37,6 +37,7 @@ import com.gameball.gameball.inappmessaging.runtime.SessionState
 import com.gameball.gameball.inappmessaging.runtime.SystemClock
 import com.gameball.gameball.inappmessaging.ui.OverlayPresenter
 import com.gameball.gameball.local.SharedPreferencesUtils
+import com.gameball.gameball.model.request.WidgetContext
 import com.gameball.gameball.utils.LanguageUtils
 import com.gameball.gameball.views.GameballWidgetActivity
 import kotlinx.coroutines.CoroutineScope
@@ -82,10 +83,10 @@ class GameballInAppMessaging internal constructor(private val appContext: Contex
         apiPrefix: String?,
         sdkVersion: String,
         /**
-         * Composes the URL a game campaign opens, for an open-details text and a customer. Null
-         * in tests, where nothing is drawn.
+         * Composes the URL a game campaign opens, for an open-details text, a customer and the
+         * widget context. Null in tests, where nothing is drawn.
          */
-        widgetUrlBuilder: ((openDetail: String, customerId: String) -> String)? = null
+        widgetUrlBuilder: ((openDetail: String, customerId: String, widgetContext: WidgetContext?) -> String)? = null
     ) {
         if (customerId.isBlank()) {
             IamLog.e("startInAppMessaging needs a customer id; ignoring the call")
@@ -122,12 +123,12 @@ class GameballInAppMessaging internal constructor(private val appContext: Contex
                 }
             }
         )
-        // Read at open time, so a customer change made after this start is followed.
+        // Read at open time, so a customer or options change made after this start is followed.
         val overlay = OverlayPresenter(
             activityTracker,
             clock,
             widgetUrlBuilder?.let { build ->
-                { openDetail: String -> build(openDetail, runningCustomerId ?: customerId) }
+                { openDetail: String -> build(openDetail, runningCustomerId ?: customerId, this.options?.widgetContext) }
             }
         )
 
