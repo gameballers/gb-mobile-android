@@ -92,12 +92,16 @@ class GameballInAppMessaging internal constructor(private val appContext: Contex
             IamLog.e("startInAppMessaging needs a customer id; ignoring the call")
             return
         }
+        val previous = this.options
+        val sameCustomer = runningCustomerId == customerId
         this.options = options
         runningCustomerId = customerId
         val existing = service
         if (existing != null) {
             existing.setHooks(hooks(options))
             existing.start(customerId)
+            // The same customer keeps its session and gets no sync, so a changed context syncs here, as in setWidgetContext
+            if (sameCustomer && previous?.widgetContext?.toJson() != options.widgetContext?.toJson()) existing.resync()
             return
         }
 

@@ -632,7 +632,8 @@ class GameballApp private constructor(context: Context) {
     /**
      * Starts in-app messaging for [customerId].
      *
-     * Idempotent for the same customer - a second call logs and returns. A different customer
+     * Idempotent for the same customer - a second call keeps the session, and syncs again only
+     * when its widget context changed. A different customer
      * refetches, resets frequency caps and discards the previous customer's cached campaigns
      * and stored values, so there is no need to stop first.
      *

@@ -409,6 +409,20 @@ class EndToEndTest {
     }
 
     @Test
+    fun `starting again for the same customer syncs again only when the widget context changed`() {
+        fun options(branch: String) = InAppMessagingOptions.builder()
+            .widgetContext(WidgetContext.builder().add("branch", branch).build())
+            .build()
+        val source = start(sessionStartPayload(), options = options("B1"))
+
+        messaging.start("alice", options("B2"), apiPrefix = null, sdkVersion = "3.3.0")
+        assertEquals(2, source.fetches)
+
+        messaging.start("alice", options("B2"), apiPrefix = null, sdkVersion = "3.3.0")
+        assertEquals(2, source.fetches)
+    }
+
+    @Test
     fun `the game url carries the widget context it is given`() {
         fun context(widgetContext: WidgetContext?) =
             Uri.parse(app.buildInAppWidgetUrl("details_wheel_9645", "alice", widgetContext)).getQueryParameter("context")
