@@ -64,9 +64,7 @@ internal object MessageParser {
             IamLog.w("sync payload was null or empty")
             return SyncResult.EMPTY
         }
-        // JsonParser.parseString is Gson 2.8.6+; this SDK resolves Gson 2.8.5 transitively
-        // through retrofit's converter-gson, and bumping it would change behaviour for every
-        // consumer. The instance method works on both.
+        // Not parseString (Gson 2.8.6+): the instance method also works if an app forces an older Gson
         @Suppress("DEPRECATION")
         val root = try {
             JsonParser().parse(rawJson)
