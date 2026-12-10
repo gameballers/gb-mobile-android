@@ -62,7 +62,12 @@ class InAppMessagingServiceTest {
         var readyAlways = true
         val warmed = mutableListOf<String>()
         var retryCalls = 0
-        override suspend fun warm(urls: Set<String>) { warmed.addAll(urls) }
+        /** When set, the next warm waits on it, so a test can overtake a sync while its artwork loads. */
+        var gate: CompletableDeferred<Unit>? = null
+        override suspend fun warm(urls: Set<String>) {
+            warmed.addAll(urls)
+            gate?.let { gate = null; it.await() }
+        }
         override fun isReady(url: String?) = readyAlways
         override fun retryFailedIfDue(nowMillis: Long) { retryCalls++ }
         override fun reset() { warmed.clear() }
@@ -629,6 +634,41 @@ class InAppMessagingServiceTest {
         late.complete(success(payload(campaignId = 1, trigger = onX)))
 
         svc.onEvent("x", emptyMap())
+        assertEquals(2, presenter.presented?.campaignId)
+    }
+
+    @Test
+    fun `a re-sync that overtakes the session's sync evaluates session start on its answer`() {
+        val sessionSync = CompletableDeferred<SyncOutcome>()
+        source.gate = sessionSync
+        val svc = service()
+        svc.start("alice")
+
+        val reSync = CompletableDeferred<SyncOutcome>()
+        source.gate = reSync
+        svc.resync()
+        sessionSync.complete(success(payload(campaignId = 1)))
+        assertNull("the overtaken answer is dropped", presenter.presented)
+
+        reSync.complete(success(payload(campaignId = 2)))
+        assertEquals(2, presenter.presented?.campaignId)
+    }
+
+    @Test
+    fun `a re-sync that overtakes the session's sync while its artwork loads evaluates session start on its answer`() {
+        val warming = CompletableDeferred<Unit>()
+        artwork.gate = warming
+        source.outcome = success(payload(campaignId = 1))
+        val svc = service()
+        svc.start("alice")
+
+        val reSync = CompletableDeferred<SyncOutcome>()
+        source.gate = reSync
+        svc.resync()
+        warming.complete(Unit)
+        assertNull("the overtaken answer is dropped", presenter.presented)
+
+        reSync.complete(success(payload(campaignId = 2)))
         assertEquals(2, presenter.presented?.campaignId)
     }
 

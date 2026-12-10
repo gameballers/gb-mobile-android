@@ -22,7 +22,6 @@ import com.gameball.gameball.inappmessaging.domain.SyncResult
 import com.gameball.gameball.inappmessaging.domain.TriggerOccurrence
 import com.gameball.gameball.inappmessaging.model.DisplayDecision
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -84,6 +83,9 @@ internal class InAppMessagingService(
 
     /** Counts syncs, so one that lands after a newer one started is dropped. */
     private var syncGeneration = 0
+
+    /** A session began and no sync has evaluated its start yet; a re-sync that overtakes the session's sync evaluates it instead. */
+    private var sessionStartPending = false
 
     /**
      * Games played to their end since the last successful sync, which are not offered again
@@ -153,10 +155,8 @@ internal class InAppMessagingService(
     // --- session ---
 
     private suspend fun startSession(customerId: String) {
-        // Concurrently: the stored history gates the decision, not the request.
-        val historyDeferred = scope.async { history.load(customerId) }
+        sessionStartPending = true
         sync(customerId)
-        evaluate(TriggerOccurrence.SessionStart, historyDeferred.await())
     }
 
     /** Syncs again for a new widget context: drops what the old one held and cached, keeps history and the waiting message, starts no session. */
@@ -198,12 +198,20 @@ internal class InAppMessagingService(
                 listOfNotNull(it.content.imageUrl, it.content.iconUrl)
             }
         )
+        // Overtaken while the artwork loaded
+        if (generation != syncGeneration) return
         neededTokens = held.campaigns.flatMapTo(HashSet()) { campaign ->
             Personalization.tokenNames(
                 campaign.content.header,
                 campaign.content.body,
                 *campaign.content.buttons.map { it.text }.toTypedArray()
             )
+        }
+
+        // Overtaken syncs returned above, so the newest answer judges a session start still pending
+        if (sessionStartPending) {
+            sessionStartPending = false
+            evaluate(TriggerOccurrence.SessionStart, history.load(customerId))
         }
     }
 
